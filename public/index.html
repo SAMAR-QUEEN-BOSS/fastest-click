@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Player - Fastest Click</title>
+  <style>
+    html,body { height:100%; margin:0; }
+    body {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      font-family: system-ui, Arial, sans-serif;
+      transition: background 0.3s ease;
+      color: #111;
+    }
+    h2 { margin: 10px 0 22px 0; font-size:20px; text-shadow: 0 2px 6px rgba(255,255,255,0.2); }
+    button {
+      display:none;
+      font-size:28px;
+      padding:18px 40px;
+      border-radius:14px;
+      border:none;
+      cursor:pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <h2 id="status">Waiting for host...</h2>
+  <button id="clickBtn">CLICK!</button>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const status = document.getElementById("status");
+    const clickBtn = document.getElementById("clickBtn");
+    let myColor = null;
+
+    socket.emit("register-player");
+
+    socket.on("set-color", (color) => {
+      myColor = color;
+      document.body.style.background = color.hex;
+      // choose readable text color
+      const hex = color.hex.replace("#", "");
+      const r = parseInt(hex.substring(0,2),16);
+      const g = parseInt(hex.substring(2,4),16);
+      const b = parseInt(hex.substring(4,6),16);
+      const luminance = (0.2126*r + 0.7152*g + 0.0722*b);
+      document.body.style.color = luminance > 160 ? "#000" : "#fff";
+      status.textContent = `Your color: ${color.name}`;
+      // style button for contrast
+      clickBtn.style.background = luminance > 160 ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.9)";
+      clickBtn.style.color = luminance > 160 ? "#fff" : "#000";
+    });
+
+    socket.on("game-start", () => {
+      status.textContent = "GO! Click now!";
+      clickBtn.style.display = "inline-block";
+    });
+
+    clickBtn.addEventListener("click", () => {
+      socket.emit("player-click");
+      clickBtn.style.display = "none";
+    });
+
+    socket.on("winner", (color) => {
+      status.textContent = `🏆 Winner color: ${color.name}`;
+      clickBtn.style.display = "none";
+    });
+
+    socket.on("reset", () => {
+      if (myColor) status.textContent = `Your color: ${myColor.name}`;
+      clickBtn.style.display = "none";
+    });
+  </script>
+</body>
+</html>

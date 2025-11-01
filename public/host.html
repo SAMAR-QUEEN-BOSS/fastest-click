@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Host Panel</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin-top: 60px; }
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    #startBtn {
+      background-color: #4CAF50;
+      color: white;
+    }
+    #startBtn.active {
+      background-color: #e74c3c; /* 🔴 changes to red after click */
+    }
+    #resetBtn {
+      background-color: #555;
+      color: white;
+    }
+    #colorBox {
+      width: 150px;
+      height: 150px;
+      margin: 30px auto;
+      border-radius: 15px;
+      border: 3px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎮 Host Control Panel</h1>
+  <button id="startBtn">Start Game</button>
+  <button id="resetBtn">Reset</button>
+  <div id="colorBox">Waiting...</div>
+
+  <script>
+    const socket = io();
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const colorBox = document.getElementById("colorBox");
+
+    socket.emit("register-host");
+
+    startBtn.addEventListener("click", () => {
+      socket.emit("start-game");
+
+      // 🟥 Change button color for 10 seconds
+      startBtn.classList.add("active");
+      startBtn.disabled = true;
+      setTimeout(() => {
+        startBtn.classList.remove("active");
+        startBtn.disabled = false;
+      }, 10000);
+    });
+
+    resetBtn.addEventListener("click", () => socket.emit("reset"));
+
+    socket.on("winner", (color) => {
+      colorBox.style.background = color.hex;
+      colorBox.textContent = color.name;
+    });
+
+    socket.on("reset", () => {
+      colorBox.style.background = "white";
+      colorBox.textContent = "Waiting...";
+    });
+  </script>
+</body>
+</html>
